@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10251f">
+  <meta name="description" content="تولیدکننده آفلاین رشته شماره‌های آزمایشی با قالب موبایل برزیل">
+  <title>Brazil Numbers</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1714;--panel:#132720;--panel2:#1a352b;--green:#32c48d;--text:#effaf4;--muted:#a9c2b6;--line:#29483b}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% -20%,#24513e 0%,transparent 55%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;padding:calc(22px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+    .app{width:min(100%,520px);margin:0 auto}
+    header{text-align:center;margin:10px 0 24px}
+    .logo{width:62px;height:62px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#38d69a,#16865e);font-size:30px;box-shadow:0 12px 35px #20b77a33}
+    h1{font-size:25px;margin:0 0 8px;letter-spacing:-.5px}
+    .subtitle{font-size:13px;color:var(--muted);line-height:1.9;margin:0}
+    .panel{background:linear-gradient(160deg,#173329,#10221c);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 18px 50px #0004}
+    .stats{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;color:var(--muted);font-size:13px}
+    .count{color:var(--green);font-weight:bold;font-variant-numeric:tabular-nums}
+    button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+    .primary{width:100%;min-height:54px;border-radius:15px;background:linear-gradient(110deg,#39d99a,#159567);color:#062318;font-weight:800;font-size:16px;box-shadow:0 8px 24px #18b87930}
+    .primary:active,.secondary:active{transform:scale(.985)}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+    .secondary{min-height:46px;border-radius:13px;background:#244538;color:var(--text);border:1px solid #35634e;font-size:14px}
+    .list{margin-top:17px;display:grid;gap:8px}
+    .number{direction:ltr;text-align:center;unicode-bidi:isolate;background:#0d1d17;border:1px solid #254638;border-radius:11px;padding:12px 8px;font-family:Arial,sans-serif;font-size:17px;letter-spacing:.5px;font-variant-numeric:tabular-nums;user-select:text}
+    .empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px;line-height:2}
+    .note{font-size:11px;line-height:1.9;color:#9eb8aa;text-align:center;margin:17px 5px 0}
+    .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,18px);opacity:0;pointer-events:none;background:#e8fff3;color:#123426;padding:11px 18px;border-radius:30px;font-size:13px;font-weight:bold;transition:.22s;box-shadow:0 8px 28px #0005;white-space:nowrap}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(min-width:480px){body{padding-top:38px}.panel{padding:22px}.number{font-size:18px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="logo" aria-hidden="true">🇧🇷</div>
+      <h1>Brazil Numbers</h1>
+      <p class="subtitle">تولید رشته شماره‌های آزمایشی با قالب موبایل برزیل</p>
+    </header>
+    <section class="panel" aria-label="تولید شماره">
+      <div class="stats"><span>خروجی هر نوبت</span><span class="count" id="count">۰ از ۲۰</span></div>
+      <button class="primary" id="generate" type="button">تولید ۲۰ شماره</button>
+      <div class="actions">
+        <button class="secondary" id="copy" type="button">کپی همه شماره‌ها</button>
+        <button class="secondary" id="clear" type="button">پاک کردن فهرست</button>
+      </div>
+      <div class="list" id="numbers" aria-live="polite">
+        <div class="empty">برای ساخت شماره‌های آزمایشی، دکمه سبزرنگ را لمس کنید.</div>
+      </div>
+    </section>
+    <p class="note">شماره‌ها به‌صورت تصادفی ساخته می‌شوند و بررسی نشده‌اند که به مشترک واقعی اختصاص داشته باشند. فقط برای آزمایش قالب و رابط کاربری استفاده کنید.</p>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    "use strict";
+    const DDD_WEIGHTS = [
+      ["11",38],["21",14],["61",9],["31",8],["71",7],["81",5],
+      ["51",4],["85",4],["41",3.5],["48",3],["62",2.5],["19",2.5],
+      ["27",2],["12",2],["91",1.5],["98",1.5],["47",1.5],["92",1],["84",1],["79",1]
+    ];
+    const output = document.getElementById("numbers");
+    const countLabel = document.getElementById("count");
+    const toast = document.getElementById("toast");
+    let currentNumbers = [];
+    let toastTimer;
+
+    function randomDDD() {
+      const total = DDD_WEIGHTS.reduce((sum, item) => sum + item[1], 0);
+      let value = Math.random() * total;
+      for (const [ddd, weight] of DDD_WEIGHTS) {
+        value -= weight;
+        if (value < 0) return ddd;
+      }
+      return DDD_WEIGHTS[0][0];
+    }
+    function randomSubscriber() {
+      return String(Math.floor(Math.random() * 100000000)).padStart(8, "0");
+    }
+    function generateNumbers(amount = 20) {
+      const result = new Set();
+      while (result.size < amount) {
+        result.add("+55 " + randomDDD() + " 9 " + randomSubscriber());
+      }
+      return [...result].sort();
+    }
+    function render() {
+      countLabel.textContent = currentNumbers.length.toLocaleString("fa-IR") + " از ۲۰";
+      output.replaceChildren();
+      if (!currentNumbers.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "فهرست خالی است. برای تولید شماره‌های جدید دکمه سبزرنگ را لمس کنید.";
+        output.appendChild(empty);
+        return;
+      }
+      currentNumbers.forEach(number => {
+        const row = document.createElement("div");
+        row.className = "number";
+        row.dir = "ltr";
+        row.textContent = number;
+        output.appendChild(row);
+      });
+    }
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2100);
+    }
+    async function copyAll() {
+      if (!currentNumbers.length) {
+        showToast("ابتدا شماره تولید کنید");
+        return;
+      }
+      const text = currentNumbers.join("\n");
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const field = document.createElement("textarea");
+          field.value = text;
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          if (!copied) throw new Error("copy failed");
+        }
+        showToast("۲۰ شماره کپی شد");
+      } catch (_) {
+        showToast("کپی خودکار ممکن نشد");
+      }
+    }
+    document.getElementById("generate").addEventListener("click", () => {
+      currentNumbers = generateNumbers(20);
+      render();
+    });
+    document.getElementById("copy").addEventListener("click", copyAll);
+    document.getElementById("clear").addEventListener("click", () => {
+      currentNumbers = [];
+      render();
+      showToast("فهرست پاک شد");
+    });
+  </script>
+</body>
+</html>
