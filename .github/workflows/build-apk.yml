@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "flet[all]==1.0.2"
+      - run: pip install "flet[all]==1.0.4"
       - run: flet build apk --yes --verbose
       - uses: actions/upload-artifact@v4
         with:
