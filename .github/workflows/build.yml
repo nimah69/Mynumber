@@ -2,8 +2,7 @@ name: Build Brazil Numbers APK
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -13,30 +12,44 @@ jobs:
   build:
     name: Build Android APK
     runs-on: ubuntu-latest
-    container:
-      image: kivy/buildozer:latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download Persian font
-        run: |
-          curl -fL \
-            "https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf" \
-            -o NotoNaskhArabic-Regular.ttf
-          test -s NotoNaskhArabic-Regular.ttf
-
-      - name: Build APK
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          buildozer_version: stable
+          node-version: 20
 
-      - name: Upload APK artifact
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Cordova
+        run: npm install --global cordova@12
+
+      - name: Create Android WebView project
+        run: |
+          cordova create android-app org.example.brazilnumbers "Brazil Numbers" --no-telemetry
+          cp index.html android-app/www/index.html
+          cd android-app
+          cordova platform add android@14.0.1
+          cordova build android --debug
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Brazil-Numbers-APK
-          path: ${{ steps.buildozer.outputs.filename }}
+          path: android-app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
