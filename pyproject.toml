@@ -1,0 +1,15 @@
+[project]
+name = "mynumber"
+version = "1.0.0"
+requires-python = ">=3.10"
+dependencies = [
+    "flet==1.0.2",
+    "phonenumbers>=8.13",
+]
+
+[tool.flet]
+org = "com.nimah69"
+product = "Mynumber"
+
+[tool.flet.app]
+path = "src"
